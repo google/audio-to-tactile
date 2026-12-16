@@ -48,7 +48,9 @@ class LevittTest(absltest.TestCase):
     for r in self.figure4_data:
       exp.note_response(r)
 
-    self.assertEqual(exp.calculate_threshold(), -0.2699404761904763)
+    self.assertAlmostEqual(
+        exp.calculate_threshold(), -0.2699404761904763, delta=1e-15
+    )
     steps = np.abs(np.asarray(exp.level_history[1:]) -
                    np.asarray(exp.level_history[:-1]))
     # pylint: disable=bad-whitespace
