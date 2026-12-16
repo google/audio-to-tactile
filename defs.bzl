@@ -64,8 +64,12 @@ WARNING_OPTS = select({
     ],
 })
 
-# Build with C89 standard compatibility.
-DEFAULT_C_OPTS = WARNING_OPTS + ["-std=c89"]
+# Build with C89 standard compatibility (except on Windows, where newer Windows
+# SDK headers use the `inline` keyword).
+DEFAULT_C_OPTS = WARNING_OPTS + select({
+    CONDITION_WINDOWS: [],
+    "//conditions:default": ["-std=c89"],
+})
 
 def c_binary(name = None, **kwargs):
     """cc_binary with DEFAULT_COPTS."""
