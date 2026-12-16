@@ -146,7 +146,7 @@ def parse_descriptors(
   """Parse a set of Descriptors from bytes."""
   if not data:
     raise ValueError('Descriptors data is empty')
-  build_date_u32 = int(np.frombuffer(data[:4], '<u4'))
+  build_date_u32 = int(np.frombuffer(data[:4], '<u4').item())
   build_date = datetime.date(build_date_u32 // 10000,
                              (build_date_u32 // 100) % 100,
                              build_date_u32 % 100)
