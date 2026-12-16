@@ -15,6 +15,7 @@
 #include "src/cpp/message.h"
 
 #include <algorithm>
+#include <cmath>
 #include <limits>
 #include <memory>
 #include <numeric>
