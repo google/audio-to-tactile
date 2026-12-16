@@ -245,7 +245,7 @@ class BinaryClassifierStats:
   def auc(self) -> float:
     """Gets approximate area under the ROC curve (ROC AUC)."""
     false_positive_rate, true_positive_rate, _ = self.roc_curve
-    return np.trapz(true_positive_rate, false_positive_rate)
+    return np.trapezoid(true_positive_rate, false_positive_rate)
 
   @property
   def d_prime(self) -> float:
