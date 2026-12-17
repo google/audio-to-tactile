@@ -1,5 +1,8 @@
 # Ignore executables.
 run_tactile_processor
+run_tactile_methods
+run_demuxer_on_wav
+run_muxer_on_wav
 tactophone
 tactometer
 play_buzz
@@ -14,8 +17,10 @@ tactile_processor_benchmark
 # Ignore HTML under doc/
 doc/*.html
 # Ignore objects and libraries.
+/build/
 *.[oa]
 *.PIC[oa]
+*.d
 *.pyc
 *.so
 # Ignore file archives.
