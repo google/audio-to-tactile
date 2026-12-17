@@ -18,7 +18,7 @@ import io
 import textwrap
 import unittest
 
-import matplotlib.cm
+import matplotlib
 import matplotlib.figure
 import numpy as np
 from PIL import Image
@@ -73,7 +73,7 @@ class PlotTest(unittest.TestCase):
 
   def test_density_colormap(self):
     """Test that 'density' colormap is registered with matplotlib."""
-    cmap = matplotlib.cm.get_cmap('density')
+    cmap = matplotlib.colormaps.get_cmap('density')
     np.testing.assert_allclose(cmap(0.0), [0.214, 0.152, 0.535, 1], atol=0.001)
     np.testing.assert_allclose(cmap(1.0), [0.988, 0.978, 0.042, 1], atol=0.001)
 

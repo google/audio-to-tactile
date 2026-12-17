@@ -433,7 +433,7 @@ def plot_embedded_hists(
   ax = fig_merged.add_subplot(1, 1, 1)
 
   # Get a set of distinct colors by sampling from the 'rainbow' colormap.
-  cmap = matplotlib.cm.get_cmap('rainbow')
+  cmap = matplotlib.colormaps.get_cmap('rainbow')
   n = np.arange(len(classes))
   n = (11 * n) % 37  # Scramble order so that adjacent colors are dissimilar.
   x = n / 37.0
