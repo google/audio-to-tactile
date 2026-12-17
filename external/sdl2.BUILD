@@ -12,12 +12,16 @@
 # License for the specific language governing permissions and limitations under
 # the License.
 
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+
 licenses(["notice"])  # zlib, portions BSD, MIT, PostgreSQL
 
 cc_library(
     name = "sdl2",
     hdrs = glob(["include/*.h"]),
+    include_prefix = "SDL2",
     includes = ["include"],
     linkopts = ["-lSDL2"],
+    strip_include_prefix = "include",
     visibility = ["//visibility:public"],
 )

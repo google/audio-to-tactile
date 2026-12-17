@@ -15,8 +15,10 @@
 #
 # Python bindings for src/tactile.
 
+load("@rules_python//python:py_binary.bzl", "py_binary")
+load("@rules_python//python:py_library.bzl", "py_library")
+load("@rules_python//python:py_test.bzl", "py_test")
 load("//:defs.bzl", "py_extension")
-load("//third_party/bazel_rules/rules_python/python:py_extension.bzl", "py_extension")
 
 package(
     default_visibility = ["//visibility:public"],

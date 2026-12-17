@@ -20,33 +20,33 @@ Defines c_binary, c_library, c_test rules for targets written in C. They are
 like their cc_* counterparts, but compile with C89 standard compatibility.
 """
 
-PYTHON_INCLUDE_DIRS = [
-    "/usr/include/python3.9",
-    "/usr/include/x86_64-linux-gnu/python3.9",
-]
+load("@rules_cc//cc:cc_binary.bzl", "cc_binary")
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+load("@rules_cc//cc:cc_test.bzl", "cc_test")
+load("@rules_python//python:py_library.bzl", "py_library")
 
 def py_extension(name = None, srcs = None, data = None, visibility = None, deps = None):
     binary_name = name + ".so"
 
-    native.cc_binary(
+    cc_binary(
         name = binary_name,
         linkshared = True,
         linkstatic = True,
         visibility = ["//visibility:private"],
         srcs = srcs,
         data = data,
-        deps = deps,
-        copts = WARNING_OPTS + ["-I" + d for d in PYTHON_INCLUDE_DIRS],
+        deps = (deps or []) + ["@local_python//:headers"],
+        copts = WARNING_OPTS,
         linkopts = ["-fPIC"],
     )
 
-    native.py_library(
+    py_library(
         name = name,
         data = [binary_name],
         visibility = visibility,
     )
 
-CONDITION_WINDOWS = "@bazel_tools//src/conditions:windows"
+CONDITION_WINDOWS = "@platforms//os:windows"
 
 WARNING_OPTS = select({
     CONDITION_WINDOWS: [],
@@ -74,7 +74,7 @@ DEFAULT_C_OPTS = WARNING_OPTS + select({
 def c_binary(name = None, **kwargs):
     """cc_binary with DEFAULT_COPTS."""
     kwargs.update({"copts": DEFAULT_C_OPTS + kwargs.get("copts", [])})
-    return native.cc_binary(name = name, **kwargs)
+    return cc_binary(name = name, **kwargs)
 
 def c_library(name = None, **kwargs):
     """cc_library with DEFAULT_C_OPTS, and hdrs is used as textual_hrds."""
@@ -83,9 +83,9 @@ def c_library(name = None, **kwargs):
     # Use "hdrs" as "textual_hdrs". All code that cannot be standalone-compiled
     # as C++ must be listed in textual_hdrs.
     kwargs.setdefault("textual_hdrs", kwargs.pop("hdrs", None))
-    return native.cc_library(name = name, **kwargs)
+    return cc_library(name = name, **kwargs)
 
 def c_test(name = None, **kwargs):
     """cc_test with DEFAULT_COPTS."""
     kwargs.update({"copts": DEFAULT_C_OPTS + kwargs.get("copts", [])})
-    return native.cc_test(name = name, **kwargs)
+    return cc_test(name = name, **kwargs)

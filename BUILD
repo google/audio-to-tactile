@@ -15,6 +15,7 @@
 #
 # Audio-to-tactile: Tactile interfaces for hearing accessibility.
 
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
 load(":defs.bzl", "c_library")
 
 package(
@@ -25,7 +26,10 @@ package(
 
 licenses(["notice"])
 
-exports_files(["LICENSE"])
+exports_files([
+    "LICENSE",
+    "external/sdl2.BUILD",
+])
 
 # Embedded development tools don't necessarily support the latest C++ standard,
 # so we set "-std=c++11" to check that this code builds in C++11.
@@ -104,8 +108,9 @@ filegroup(
     ) + [
         "BUILD",
         "LICENSE",
-        "WORKSPACE",
+        "MODULE.bazel",
         "defs.bzl",
         "library.properties",
+        "local_python.bzl",
     ],
 )

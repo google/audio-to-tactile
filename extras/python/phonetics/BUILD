@@ -15,6 +15,9 @@
 #
 # Python code for phonetic network training.
 
+load("@rules_python//python:py_binary.bzl", "py_binary")
+load("@rules_python//python:py_library.bzl", "py_library")
+load("@rules_python//python:py_test.bzl", "py_test")
 load("//:defs.bzl", "py_extension")
 
 package(

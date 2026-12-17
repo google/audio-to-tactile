@@ -15,6 +15,8 @@
 #
 # Tests for src/cpp.
 
+load("@rules_cc//cc:cc_test.bzl", "cc_test")
+
 licenses(["notice"])
 
 DEFAULT_COPTS = [

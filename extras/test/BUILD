@@ -12,6 +12,8 @@
 # License for the specific language governing permissions and limitations under
 # the License.
 
+load("@rules_python//python:py_test.bzl", "py_test")
+
 licenses(["notice"])
 
 py_test(
