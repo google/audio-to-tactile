@@ -158,7 +158,7 @@ class Confusion:
 
     # MDS does `n_init` randomly-initialized runs of an "SMACOF" algorithm. For
     # more reliable results, set n_init=8 instead of the default 4.
-    mds = sklearn.manifold.MDS(num_dims, dissimilarity='precomputed', n_init=8)
+    mds = sklearn.manifold.MDS(num_dims, metric='precomputed', n_init=8)
     return mds.fit_transform(dissimilarity_matrix)
 
 
