@@ -44,6 +44,19 @@ static const uint8_t kNonStandardWavFile[56] = {
 /*  d    a    t    a                                     */
     100, 97,  116, 97,  0,   0,   0,   0};
 
+/* A 48kHz mono WAV file with int24 samples made from
+ * int16 samples {7, -2, INT16_MAX, INT16_MIN}. */
+static const uint8_t kTest24BitMonoWavFile[92] = {
+/* R    I    F    F                   W    A    V    E    f    m    t    _ */
+   82, 73, 70, 70, 84,  0,   0,  0,   87,  65,  86,  69,  102, 109, 116, 32,
+   40, 0,  0,  0,  254, 255, 1,  0,   128, 187, 0,   0,   128, 50,  2,   0,
+   3,  0,  24, 0,  22,  0,   24, 0,   4,   0,   0,   0,   1,   0,   0,   0,
+/*                                                        f    a    c    t   */
+   0,  0,  16, 0,  128, 0,   0,  170, 0,   56,  155, 113, 102, 97,  99,  116,
+/*                                      d    a    t    a                     */
+   4,  0,  0,  0,   4,   0,   0,   0,   100, 97,  116, 97,  12,  0,   0,   0,
+   0,  7,  0,  0,   254, 255, 0,   255, 127, 0,   0,   128};
+
 struct TestData {
   uint8_t /* bool */ found_custom_chunk;
   char custom_chunk_contents[4];  /* We know the chunk is of size 4. */
@@ -226,6 +239,71 @@ static void TestReadAllWavSamplesDataChunkSizeBeyondInput(void) {
   CheckReadAllWavSamples(wav, sizeof(wav));
 }
 
+static void TestRead16BitWavSamplesUnsupportedFormat(void) {
+  const char* wav_file_name = NULL;
+  FILE* f;
+  ReadWavInfo info;
+  int16_t samples[4] = {11, 22, 33, 44};
+  TestData data;
+  WavReader reader;
+
+  puts("TestRead16BitWavSamplesUnsupportedFormat");
+
+  wav_file_name = CHECK_NOTNULL(tmpnam(NULL));
+  WriteBytesAsFile(wav_file_name, kTest24BitMonoWavFile,
+                   sizeof(kTest24BitMonoWavFile));
+
+  f = CHECK_NOTNULL(fopen(wav_file_name, "rb"));
+  data = MakeTestData(f);
+  reader = CustomChunkWavReader(&data);
+  CHECK(ReadWavHeaderGeneric(&reader, &info));
+  CHECK(info.bit_depth == 24);
+  CHECK(info.remaining_samples == 4);
+  CHECK(Read16BitWavSamplesGeneric(&reader, &info, samples, 4) == 0);
+  CHECK(reader.has_error == 1);
+  CHECK(info.remaining_samples == 4);
+  CHECK(samples[0] == 11 && samples[1] == 22 &&
+        samples[2] == 33 && samples[3] == 44);
+  CHECK(Read16BitWavSamplesGeneric(NULL, &info, samples, 4) == 0);
+  fclose(f);
+
+  WriteBytesAsFile(wav_file_name, kTest16BitMonoWavFile,
+                   sizeof(kTest16BitMonoWavFile));
+  f = CHECK_NOTNULL(fopen(wav_file_name, "rb"));
+  data = MakeTestData(f);
+  reader = CustomChunkWavReader(&data);
+  CHECK(ReadWavHeaderGeneric(&reader, &info));
+  CHECK(info.remaining_samples == 4);
+
+  info.destination_alignment_bytes = 4;
+  CHECK(Read16BitWavSamplesGeneric(&reader, &info, samples, 4) == 0);
+  CHECK(reader.has_error == 1);
+  CHECK(info.remaining_samples == 4);
+
+  reader.has_error = 0;
+  info.destination_alignment_bytes = 2;
+  info.sample_format = kInt32;
+  CHECK(Read16BitWavSamplesGeneric(&reader, &info, samples, 4) == 0);
+  CHECK(reader.has_error == 1);
+  CHECK(info.remaining_samples == 4);
+
+  reader.has_error = 0;
+  info.bit_depth = 64;
+  info.destination_alignment_bytes = 4;
+  info.sample_format = kFloat;
+  CHECK(Read16BitWavSamplesGeneric(&reader, &info, samples, 4) == 0);
+  CHECK(reader.has_error == 1);
+  CHECK(info.remaining_samples == 4);
+
+  reader.has_error = 0;
+  CHECK(Read16BitWavSamplesGeneric(&reader, NULL, samples, 4) == 0);
+  CHECK(reader.has_error == 1);
+  CHECK(Read16BitWavSamplesGeneric(NULL, NULL, samples, 4) == 0);
+
+  fclose(f);
+  remove(wav_file_name);
+}
+
 int main(int argc, char** argv) {
   srand(0);
   TestReadMonoWav();
@@ -233,6 +311,7 @@ int main(int argc, char** argv) {
   TestCustomChunkSizeBeyondInput();
   TestReadAllWavSamples();
   TestReadAllWavSamplesDataChunkSizeBeyondInput();
+  TestRead16BitWavSamplesUnsupportedFormat();
 
   puts("PASS");
   return EXIT_SUCCESS;

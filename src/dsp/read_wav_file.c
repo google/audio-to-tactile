@@ -92,9 +92,15 @@ int16_t* Read16BitWavFile(const char* file_name, size_t* num_samples,
   *sample_rate_hz = info.sample_rate_hz;
 
   /* Same requirements as Read16BitWavSamplesGeneric. */
-  CHECK(info.bit_depth == 8 || info.bit_depth == 16);
-  CHECK(info.destination_alignment_bytes == 2);
-  CHECK(info.sample_format == kInt16);
+  if (!(info.bit_depth == 8 || info.bit_depth == 16) ||
+      info.destination_alignment_bytes != 2 ||
+      info.sample_format != kInt16) {
+    LOG_ERROR(
+        "Error: Read16BitWavFile requires 16-bit PCM or 8-bit mu-law "
+        "(got bit_depth=%d).\n",
+        info.bit_depth);
+    goto fail;
+  }
   samples = (int16_t*)ReadAllWavSamplesGeneric(&w, &info, num_samples);
   if (samples == NULL) { goto fail; }
   if (fclose(f)) { goto fail; }

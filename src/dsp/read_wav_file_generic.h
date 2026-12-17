@@ -81,7 +81,8 @@ int ReadWavHeaderGeneric(WavReader* w, ReadWavInfo* info);
 
 /* Read up to num_samples samples from a WAV file in 16-bit PCM or mu-law
  * format. Returns the number of samples actually read, a multiple of
- * info->num_channels. Samples are in interleaved order.
+ * info->num_channels, or 0 on error (such as an unsupported format). Samples
+ * are in interleaved order.
  *
  * Prefer ReadWavSamplesGeneric. The only advantage to this function is that it
  * saves a factor of 2 in memory for WAV files that are known to have a bit

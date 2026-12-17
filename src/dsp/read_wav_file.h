@@ -50,7 +50,8 @@ int ReadWavHeader(FILE* f, ReadWavInfo* info);
 
 /* Read up to num_samples samples from a WAV file in 16-bit PCM or mu-law
  * format. Returns the number of samples actually read, a multiple of
- * info->num_channels. Samples are in interleaved order.
+ * info->num_channels, or 0 on error (such as an unsupported format). Samples
+ * are in interleaved order.
  */
 size_t Read16BitWavSamples(FILE* f, ReadWavInfo* info, int16_t* samples,
                            size_t num_samples);
@@ -67,7 +68,8 @@ size_t ReadWavSamples(FILE* f, ReadWavInfo* info, int32_t* samples,
 /* Read a WAV file, which must be 16-bit PCM or mu-law. The function allocates
  * memory and returns a pointer to the read samples. It is the caller's
  * responsibility to free this pointer. The number of samples read is
- * *num_samples, a multiple of *num_channels.
+ * *num_samples, a multiple of *num_channels. Returns NULL on error (such as an
+ * unsupported format).
  */
 int16_t* Read16BitWavFile(const char* file_name, size_t* num_samples,
                           int* num_channels, int* sample_rate_hz);

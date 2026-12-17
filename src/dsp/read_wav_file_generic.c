@@ -531,9 +531,26 @@ static size_t ReadBytesAsSamples(WavReader* w, ReadWavInfo* info,
 
 size_t Read16BitWavSamplesGeneric(WavReader* w, ReadWavInfo* info,
                                   int16_t* samples, size_t num_samples) {
-  CHECK(info->bit_depth == 8 || info->bit_depth == 16);
-  CHECK(info->destination_alignment_bytes == 2);
-  CHECK(info->sample_format == kInt16);
+  if (info == NULL) {
+    if (w != NULL) {
+      w->has_error = 1;
+    }
+    return 0;
+  }
+  if (!(info->bit_depth == 8 || info->bit_depth == 16) ||
+      info->destination_alignment_bytes != 2 ||
+      info->sample_format != kInt16) {
+    LOG_ERROR(
+        "Error: Read16BitWavSamplesGeneric requires 16-bit PCM or 8-bit mu-law"
+        " (got bit_depth=%d, destination_alignment_bytes=%d,"
+        " sample_format=%d).\n",
+        info->bit_depth, info->destination_alignment_bytes,
+        (int)info->sample_format);
+    if (w != NULL) {
+      w->has_error = 1;
+    }
+    return 0;
+  }
   return ReadBytesAsSamples(w, info, (char*)samples, num_samples);
 }
 

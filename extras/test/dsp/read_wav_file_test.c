@@ -398,6 +398,35 @@ static void TestReadMulawWav(void) {
   remove(wav_file_name);
 }
 
+static void TestReadMulawWavStreaming(void) {
+  static const int16_t kExpectedSamples[8] = {
+    29052, 20860, 18812, 31100, -7164, 716, -25980, -24956
+  };
+  const char* wav_file_name = NULL;
+  FILE* f;
+  ReadWavInfo info;
+  int16_t buffer[8];
+
+  puts("TestReadMulawWavStreaming");
+
+  wav_file_name = CHECK_NOTNULL(tmpnam(NULL));
+  WriteBytesAsFile(wav_file_name, kTestMulawWavFile, sizeof(kTestMulawWavFile));
+
+  f = CHECK_NOTNULL(fopen(wav_file_name, "rb"));
+  CHECK(ReadWavHeader(f, &info));
+  CHECK(info.bit_depth == 8);
+  CHECK(info.num_channels == 1);
+  CHECK(info.sample_rate_hz == 8000);
+  CHECK(info.remaining_samples == 8);
+
+  CHECK(Read16BitWavSamples(f, &info, buffer, 8) == 8);
+  CHECK(memcmp(buffer, kExpectedSamples, sizeof(kExpectedSamples)) == 0);
+  CHECK(info.remaining_samples == 0);
+
+  fclose(f);
+  remove(wav_file_name);
+}
+
 static void TestReadMulawWavGeneric(void) {
   puts("TestReadMulawWavGeneric");
   static const int32_t kExpectedSamples[8] = {
@@ -513,6 +542,47 @@ static void TestWriteReadRoundTrips(void) {
   remove(wav_file_name);
 }
 
+static void CheckRead16BitWavUnsupportedFormat(const uint8_t* wav,
+                                               size_t wav_size) {
+  const char* wav_file_name = NULL;
+  FILE* f;
+  ReadWavInfo info;
+  int16_t buffer[4] = {11, 22, 33, 44};
+  size_t num_samples = 123;
+  int num_channels = 123;
+  int sample_rate_hz = 123;
+
+  wav_file_name = CHECK_NOTNULL(tmpnam(NULL));
+  WriteBytesAsFile(wav_file_name, wav, wav_size);
+
+  CHECK(Read16BitWavFile(wav_file_name, &num_samples, &num_channels,
+                         &sample_rate_hz) == NULL);
+  CHECK(num_samples == 0);
+  CHECK(num_channels == 0);
+  CHECK(sample_rate_hz == 0);
+
+  f = CHECK_NOTNULL(fopen(wav_file_name, "rb"));
+  CHECK(ReadWavHeader(f, &info));
+  CHECK(info.remaining_samples == 4);
+  CHECK(Read16BitWavSamples(f, &info, buffer, 4) == 0);
+  CHECK(info.remaining_samples == 4);
+  CHECK(buffer[0] == 11 && buffer[1] == 22 &&
+        buffer[2] == 33 && buffer[3] == 44);
+  fclose(f);
+
+  remove(wav_file_name);
+}
+
+static void TestRead16BitWavUnsupportedFormat(void) {
+  puts("TestRead16BitWavUnsupportedFormat");
+  CheckRead16BitWavUnsupportedFormat(kTest24BitMonoWavFile,
+                                     sizeof(kTest24BitMonoWavFile));
+  CheckRead16BitWavUnsupportedFormat(kTest32BitMonoWavFile,
+                                     sizeof(kTest32BitMonoWavFile));
+  CheckRead16BitWavUnsupportedFormat(kTestFloatMonoWavFile,
+                                     sizeof(kTestFloatMonoWavFile));
+}
+
 int main(int argc, char** argv) {
   srand(0);
   TestReadMonoWav();
@@ -524,9 +594,11 @@ int main(int argc, char** argv) {
   TestReadMonoWavStreaming();
   TestRead3ChannelWav();
   TestReadMulawWav();
+  TestReadMulawWavStreaming();
   TestReadMulawWavGeneric();
   TestReadBadWavTruncatedFile();
   TestReadBadFactChunk();
+  TestRead16BitWavUnsupportedFormat();
   TestWriteReadRoundTrips();
 
   puts("PASS");
