@@ -17,12 +17,9 @@
 
 licenses(["notice"])
 
-C_OPTS = ["-Wno-unused-function"]
-
 cc_binary(
     name = "fast_fun_benchmark",
     srcs = ["fast_fun_benchmark.cpp"],
-    copts = C_OPTS,
     deps = [
         "//:dsp",
         "@benchmark//:benchmark_main",
@@ -32,7 +29,6 @@ cc_binary(
 cc_binary(
     name = "fft_benchmark",
     srcs = ["fft_benchmark.cpp"],
-    copts = C_OPTS,
     deps = [
         "//:dsp",
         "@benchmark//:benchmark_main",
@@ -42,7 +38,6 @@ cc_binary(
 cc_binary(
     name = "q_resampler_benchmark",
     srcs = ["q_resampler_benchmark.cpp"],
-    copts = C_OPTS,
     deps = [
         "//:dsp",
         "@benchmark//:benchmark_main",
@@ -52,7 +47,6 @@ cc_binary(
 cc_binary(
     name = "wav_file_benchmark",
     srcs = ["wav_file_benchmark.cpp"],
-    copts = C_OPTS,
     deps = [
         "//:dsp",
         "@benchmark//:benchmark_main",

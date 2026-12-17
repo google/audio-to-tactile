@@ -21,8 +21,6 @@ DEFAULT_COPTS = [
     # Embedded development tools don't necessarily support the latest C++
     # standard, so we set "-std=c++11" to check that code builds in C++11.
     "-std=c++11",
-    "-Wno-enum-compare",
-    "-Wno-unused-function",
 ]
 
 cc_test(

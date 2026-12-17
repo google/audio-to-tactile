@@ -35,8 +35,6 @@ py_extension(
 py_test(
     name = "enveloper_test",
     srcs = ["enveloper_test.py"],
-    python_version = "PY3",
-    srcs_version = "PY3",
     deps = [
         ":enveloper",
     ],
@@ -62,8 +60,6 @@ py_test(
     name = "tactile_processor_test",
     srcs = ["tactile_processor_test.py"],
     data = ["//extras/test/testdata:phone_wavs"],
-    python_version = "PY3",
-    srcs_version = "PY3",
     deps = [
         ":tactile_processor",
         "//extras/python:dsp",
@@ -89,8 +85,6 @@ py_extension(
 py_binary(
     name = "tactile_worker_python_demo",
     srcs = ["tactile_worker_python_demo.py"],
-    python_version = "PY3",
-    srcs_version = "PY3",
     deps = [
         ":tactile_worker",
         "//extras/python:dsp",
@@ -100,7 +94,6 @@ py_binary(
 py_library(
     name = "tap_out",
     srcs = ["tap_out.py"],
-    srcs_version = "PY3",
     deps = [
     ],
 )
@@ -108,8 +101,6 @@ py_library(
 py_test(
     name = "tap_out_test",
     srcs = ["tap_out_test.py"],
-    python_version = "PY3",
-    srcs_version = "PY3",
     deps = [
         ":tap_out",
     ],
@@ -118,7 +109,6 @@ py_test(
 py_binary(
     name = "run_tap_out",
     srcs = ["run_tap_out.py"],
-    srcs_version = "PY3",
     deps = [
         ":tap_out",
         "//extras/python:dsp",

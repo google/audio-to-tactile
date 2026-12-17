@@ -28,7 +28,6 @@ licenses(["notice"])
 py_library(
     name = "dsp",
     srcs = ["dsp.py"],
-    srcs_version = "PY3",
     deps = [
         ":fast_fun_python_bindings",
         ":q_resampler_python_bindings",
@@ -39,8 +38,6 @@ py_library(
 py_test(
     name = "dsp_test",
     srcs = ["dsp_test.py"],
-    python_version = "PY3",
-    srcs_version = "PY3",
     deps = [
         ":dsp",
     ],
@@ -58,7 +55,6 @@ py_extension(
 py_library(
     name = "plot",
     srcs = ["plot.py"],
-    srcs_version = "PY3",
     deps = [
     ],
 )
@@ -66,8 +62,6 @@ py_library(
 py_test(
     name = "plot_test",
     srcs = ["plot_test.py"],
-    python_version = "PY3",
-    srcs_version = "PY3",
     deps = [
         ":plot",
     ],

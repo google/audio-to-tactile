@@ -20,8 +20,6 @@ licenses(["notice"])
 py_test(
     name = "levitt_experiment_test",
     srcs = ["levitt_experiment_test.py"],
-    python_version = "PY3",
-    srcs_version = "PY3",
     deps = [
         ":levitt_experiment",
     ],
@@ -30,7 +28,6 @@ py_test(
 py_library(
     name = "levitt_experiment",
     srcs = ["levitt_experiment.py"],
-    srcs_version = "PY3",
     deps = [
     ],
 )

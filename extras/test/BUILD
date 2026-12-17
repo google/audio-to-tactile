@@ -18,6 +18,4 @@ py_test(
     name = "arduino_format_test",
     srcs = ["arduino_format_test.py"],
     data = ["//:repo_files"],
-    python_version = "PY3",
-    srcs_version = "PY3",
 )

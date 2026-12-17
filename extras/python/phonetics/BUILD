@@ -35,8 +35,6 @@ py_test(
     name = "classify_phoneme_test",
     srcs = ["classify_phoneme_test.py"],
     data = ["//extras/test/testdata:phone_wavs"],
-    python_version = "PY3",
-    srcs_version = "PY3",
     deps = [
         ":classify_phoneme",
         "//extras/python:dsp",
@@ -57,8 +55,6 @@ py_test(
     name = "embed_vowel_test",
     srcs = ["embed_vowel_test.py"],
     data = ["//extras/test/testdata:phone_wavs"],
-    python_version = "PY3",
-    srcs_version = "PY3",
     deps = [
         ":embed_vowel",
         "//extras/python:dsp",
@@ -69,8 +65,6 @@ py_test(
 py_binary(
     name = "export_model_as_c_data",
     srcs = ["export_model_as_c_data.py"],
-    python_version = "PY3",
-    srcs_version = "PY3",
     deps = [
         ":hk_util",
         ":phone_model",
@@ -80,7 +74,6 @@ py_binary(
 py_library(
     name = "hk_util",
     srcs = ["hk_util.py"],
-    srcs_version = "PY3",
     deps = [
     ],
 )
@@ -89,8 +82,6 @@ py_test(
     name = "hk_util_test",
     size = "medium",
     srcs = ["hk_util_test.py"],
-    python_version = "PY3",
-    srcs_version = "PY3",
     tags = ["noasan"],
     deps = [
         ":hk_util",
@@ -100,8 +91,6 @@ py_test(
 py_binary(
     name = "ingest_timit",
     srcs = ["ingest_timit.py"],
-    python_version = "PY3",
-    srcs_version = "PY3",
     deps = [
         ":read_nist_sphere",
         "//extras/python:dsp",
@@ -111,8 +100,6 @@ py_binary(
 py_binary(
     name = "make_training_data",
     srcs = ["make_training_data.py"],
-    python_version = "PY3",
-    srcs_version = "PY3",
     deps = [
         ":phone_util",
         ":sliding_window",
@@ -124,7 +111,6 @@ py_binary(
 py_library(
     name = "phone_model",
     srcs = ["phone_model.py"],
-    srcs_version = "PY3",
     deps = [
         ":hk_util",
         ":phone_util",
@@ -137,8 +123,6 @@ py_test(
     name = "phone_model_test",
     size = "medium",
     srcs = ["phone_model_test.py"],
-    python_version = "PY3",
-    srcs_version = "PY3",
     deps = [
         ":hk_util",
         ":phone_model",
@@ -149,7 +133,6 @@ py_test(
 py_library(
     name = "phone_util",
     srcs = ["phone_util.py"],
-    srcs_version = "PY3",
     deps = [
         "//extras/python:frontend",
     ],
@@ -158,8 +141,6 @@ py_library(
 py_test(
     name = "phone_util_test",
     srcs = ["phone_util_test.py"],
-    python_version = "PY3",
-    srcs_version = "PY3",
     deps = [
         ":phone_util",
     ],
@@ -168,7 +149,6 @@ py_test(
 py_library(
     name = "read_nist_sphere",
     srcs = ["read_nist_sphere.py"],
-    srcs_version = "PY3",
     deps = [
     ],
 )
@@ -176,8 +156,6 @@ py_library(
 py_test(
     name = "read_nist_sphere_test",
     srcs = ["read_nist_sphere_test.py"],
-    python_version = "PY3",
-    srcs_version = "PY3",
     deps = [
         ":read_nist_sphere",
     ],
@@ -186,8 +164,6 @@ py_test(
 py_binary(
     name = "run_classify_phoneme_on_wav",
     srcs = ["run_classify_phoneme_on_wav.py"],
-    python_version = "PY3",
-    srcs_version = "PY3",
     deps = [
         ":classify_phoneme",
         "//extras/python:dsp",
@@ -201,8 +177,6 @@ py_binary(
 py_binary(
     name = "run_phone_model_on_wav",
     srcs = ["run_phone_model_on_wav.py"],
-    python_version = "PY3",
-    srcs_version = "PY3",
     deps = [
         ":embed_vowel",
         ":hk_util",
@@ -218,7 +192,6 @@ py_binary(
 py_library(
     name = "sliding_window",
     srcs = ["sliding_window.py"],
-    srcs_version = "PY3",
     deps = [
     ],
 )
@@ -226,8 +199,6 @@ py_library(
 py_test(
     name = "sliding_window_test",
     srcs = ["sliding_window_test.py"],
-    python_version = "PY3",
-    srcs_version = "PY3",
     deps = [
         ":sliding_window",
     ],
@@ -236,7 +207,6 @@ py_test(
 py_library(
     name = "stats",
     srcs = ["stats.py"],
-    srcs_version = "PY3",
     deps = [
     ],
 )
@@ -244,8 +214,6 @@ py_library(
 py_test(
     name = "stats_test",
     srcs = ["stats_test.py"],
-    python_version = "PY3",
-    srcs_version = "PY3",
     deps = [
         ":stats",
     ],
@@ -254,8 +222,6 @@ py_test(
 py_binary(
     name = "train",
     srcs = ["train.py"],
-    python_version = "PY3",
-    srcs_version = "PY3",
     deps = [
         ":phone_model",
     ],
