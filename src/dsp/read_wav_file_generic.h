@@ -100,6 +100,19 @@ size_t Read16BitWavSamplesGeneric(WavReader* w, ReadWavInfo* info,
 size_t ReadWavSamplesGeneric(WavReader* w, ReadWavInfo* info, void* samples,
                              size_t num_samples);
 
+/* Reads all remaining samples from `w` into a new buffer and returns it. The
+ * caller must free it. Samples are interleaved, in the format described by
+ * `info`, and `info->destination_alignment_bytes` each. Sets `*num_samples`
+ * to the number of samples read and updates `info->remaining_samples`.
+ * Returns NULL if any pointer is NULL, `info->num_channels` is not positive,
+ * or allocation fails.
+ *
+ * The buffer grows only as samples are actually read, so a data chunk size in
+ * the header that exceeds the real input does not cause a large allocation.
+ */
+void* ReadAllWavSamplesGeneric(WavReader* w, ReadWavInfo* info,
+                               size_t* num_samples);
+
 #ifdef __cplusplus
 }  /* extern "C" */
 #endif

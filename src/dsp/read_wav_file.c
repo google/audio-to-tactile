@@ -25,6 +25,8 @@
 #include <string.h>
 
 #include "dsp/logging.h"
+#include "dsp/read_wav_file_generic.h"
+#include "dsp/read_wav_info.h"
 
 static size_t ReadBytes(void* bytes, size_t num_bytes, void* io_ptr) {
   return fread(bytes, 1, num_bytes, (FILE*)io_ptr);
@@ -89,24 +91,12 @@ int16_t* Read16BitWavFile(const char* file_name, size_t* num_samples,
   *num_channels = info.num_channels;
   *sample_rate_hz = info.sample_rate_hz;
 
-  /* `info.remaining_samples * sizeof(int16_t)` might overflow size_t on some
-   * systems. The C standard only guarantees that size_t can represent at least
-   * 0 to 65535, but `remaining_samples` is a uint32_t value.
-   */
-  if (info.remaining_samples > SIZE_MAX / sizeof(int16_t)) {
-    LOG_ERROR("Error: WAV samples allocation would exceed %zu bytes.\n",
-              SIZE_MAX);
-    goto fail;
-  }
-
-  samples = (int16_t*)malloc(info.remaining_samples * sizeof(int16_t));
-  if (samples == NULL) {
-    LOG_ERROR("Error: Allocation of %zu bytes for WAV samples failed.\n",
-              sizeof(int16_t) * info.remaining_samples);
-    goto fail;
-  }
-  *num_samples = Read16BitWavSamplesGeneric(&w, &info, samples,
-                                            info.remaining_samples);
+  /* Same requirements as Read16BitWavSamplesGeneric. */
+  CHECK(info.bit_depth == 8 || info.bit_depth == 16);
+  CHECK(info.destination_alignment_bytes == 2);
+  CHECK(info.sample_format == kInt16);
+  samples = (int16_t*)ReadAllWavSamplesGeneric(&w, &info, num_samples);
+  if (samples == NULL) { goto fail; }
   if (fclose(f)) { goto fail; }
   return samples;
 
@@ -182,25 +172,11 @@ int32_t* ReadWavFile(const char* file_name, size_t* num_samples,
     info.sample_format = kInt32;
   }
 
-  /* Prevent overflow. */
-  if (info.remaining_samples > SIZE_MAX / sizeof(int32_t)) {
-    LOG_ERROR("Error: WAV samples allocation would exceed %zu bytes.\n",
-              SIZE_MAX);
-    goto fail;
-  }
-
   /* This allocation is fine even if the sample type is float because we assert
    * in read_wav_file_generic.c that sizeof(float) == 4.
    */
-  samples = (int32_t*)malloc(info.remaining_samples * sizeof(int32_t));
-  if (samples == NULL) {
-    LOG_ERROR("Error: Allocation of %zu bytes for WAV samples failed.\n",
-            sizeof(int) * info.remaining_samples);
-    goto fail;
-  }
-
-  *num_samples = ReadWavSamplesGeneric(&w, &info, samples,
-                                       info.remaining_samples);
+  samples = (int32_t*)ReadAllWavSamplesGeneric(&w, &info, num_samples);
+  if (samples == NULL) { goto fail; }
 
   /* Do an in-place conversion to int32 when sample type is float. */
   if (info.sample_format == kFloat) {

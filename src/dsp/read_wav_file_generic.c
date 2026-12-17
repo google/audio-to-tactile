@@ -36,6 +36,8 @@
 #define kWavMulawCode 7
 #define kWavPcmGuid "\x00\x00\x00\x00\x10\x00\x80\x00\x00\xAA\x00\x38\x9B\x71"
 #define kWavFactChunkSize 4
+#define kInitialChunkCapacityBytes 256
+#define kInitialSamplesCapacity 4096
 
 /* We assume IEEE 754 floats. Statically assert that `sizeof(float) == 4`. */
 typedef char kReadWaveFileStaticAssert_SIZEOF_FLOAT_MUST_EQUAL_4
@@ -108,6 +110,65 @@ static void SeekWithErrorCheck(size_t num_bytes, WavReader* w) {
       LOG_ERROR("Error: WAV file ended unexpectedly.\n");
     }
   }
+}
+
+/* Grows `*buffer`, an array of `*capacity` elements of `element_size` bytes
+ * each, to `initial_capacity` elements if `*capacity` is 0 and otherwise to
+ * twice `*capacity`, but never above `max_capacity` elements. Existing
+ * contents are kept. `*buffer` may be NULL when `*capacity` is 0, but `buffer`
+ * and `capacity` must not be NULL. Returns 1 on success, or 0 on failure, in
+ * which case `*buffer` and `*capacity` are unchanged.
+ */
+static int GrowBuffer(void** buffer, size_t* capacity, size_t initial_capacity,
+                      size_t max_capacity, size_t element_size) {
+  size_t new_capacity;
+  void* new_buffer;
+  if (*capacity == 0) {
+    new_capacity = initial_capacity;
+  } else if (*capacity <= max_capacity / 2) {
+    new_capacity = 2 * *capacity;
+  } else {
+    new_capacity = max_capacity;
+  }
+  if (new_capacity > max_capacity) { new_capacity = max_capacity; }
+  if (new_capacity > SIZE_MAX / element_size) { return 0; }
+  /* Allocate at least one byte, since realloc(p, 0) may free p. */
+  new_buffer = realloc(*buffer,
+                       (new_capacity > 0) ? new_capacity * element_size : 1);
+  if (new_buffer == NULL) { return 0; }
+  *buffer = new_buffer;
+  *capacity = new_capacity;
+  return 1;
+}
+
+/* Reads `num_bytes` bytes from `w` into a new buffer and returns it. The
+ * caller must free it. Returns NULL if reading or allocation fails. `w` must
+ * not be NULL.
+ *
+ * The buffer grows only as bytes are actually read, so a chunk size in the
+ * header that exceeds the real input does not cause a large allocation.
+ */
+static uint8_t* ReadChunkBytes(WavReader* w, size_t num_bytes) {
+  void* bytes = NULL;
+  size_t capacity = 0;
+  size_t size = 0;
+  do {
+    size_t bytes_to_read;
+    if (!GrowBuffer(&bytes, &capacity, kInitialChunkCapacityBytes, num_bytes,
+                    1)) {
+      LOG_ERROR("Error: Failed to allocate memory\n");
+      free(bytes);
+      return NULL;
+    }
+    bytes_to_read = capacity - size;
+    if (ReadWithErrorCheck((uint8_t*)bytes + size, bytes_to_read, w) !=
+        bytes_to_read) {
+      free(bytes);
+      return NULL;
+    }
+    size = capacity;
+  } while (size < num_bytes);
+  return (uint8_t*)bytes;
 }
 
 static uint16_t ReadUint16(WavReader* w) {
@@ -306,12 +367,13 @@ int ReadWavHeaderGeneric(WavReader* w, ReadWavInfo* info) {
       return 1;
     } else {  /* Handle unknown chunk. */
       if (w->custom_chunk_fun != NULL) {
-        uint8_t* extra_chunk_bytes = malloc(chunk_size * sizeof(uint8_t));
-        if (extra_chunk_bytes == NULL) {
-          LOG_ERROR("Error: Failed to allocate memory\n");
+        uint8_t* extra_chunk_bytes;
+        if (UINT32_MAX > SIZE_MAX && chunk_size > SIZE_MAX) {
+          LOG_ERROR("Error: WAV chunk size exceeds %zu.\n", SIZE_MAX);
           goto fail;
         }
-        ReadWithErrorCheck(extra_chunk_bytes, chunk_size, w);
+        extra_chunk_bytes = ReadChunkBytes(w, (size_t)chunk_size);
+        if (extra_chunk_bytes == NULL) { goto fail; }
         w->custom_chunk_fun(&id, extra_chunk_bytes, chunk_size, w->io_ptr);
         free(extra_chunk_bytes);
       } else {
@@ -478,4 +540,45 @@ size_t Read16BitWavSamplesGeneric(WavReader* w, ReadWavInfo* info,
 size_t ReadWavSamplesGeneric(WavReader* w, ReadWavInfo* info,
                              void* samples, size_t num_samples) {
   return ReadBytesAsSamples(w, info, (char*)samples, num_samples);
+}
+
+void* ReadAllWavSamplesGeneric(WavReader* w, ReadWavInfo* info,
+                               size_t* num_samples) {
+  void* samples = NULL;
+  size_t capacity = 0;
+  size_t size = 0;
+  size_t max_capacity;
+  size_t element_size;
+  size_t initial_capacity;
+  if (w == NULL || info == NULL || num_samples == NULL ||
+      info->num_channels <= 0) {
+    return NULL;
+  }
+  *num_samples = 0;
+  max_capacity = info->remaining_samples;
+  element_size = (size_t)info->destination_alignment_bytes;
+  /* Make the capacity a whole number of frames, so every read makes progress.
+   */
+  initial_capacity = kInitialSamplesCapacity / (size_t)info->num_channels;
+  if (initial_capacity == 0) { initial_capacity = 1; }
+  initial_capacity *= (size_t)info->num_channels;
+
+  for (;;) {
+    size_t samples_to_read;
+    size_t samples_read;
+    if (!GrowBuffer(&samples, &capacity, initial_capacity, max_capacity,
+                    element_size)) {
+      LOG_ERROR("Error: Failed to allocate memory for WAV samples.\n");
+      free(samples);
+      return NULL;
+    }
+    samples_to_read = capacity - size;
+    samples_read = ReadWavSamplesGeneric(
+        w, info, (char*)samples + size * element_size, samples_to_read);
+    size += samples_read;
+    if (samples_read < samples_to_read || size >= max_capacity) { break; }
+  }
+
+  *num_samples = size;
+  return samples;
 }

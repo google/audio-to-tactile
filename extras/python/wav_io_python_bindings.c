@@ -303,16 +303,12 @@ static PyObject* ReadWavImpl(PyObject* unused, PyObject* args, PyObject* kw) {
     return NULL;
   }
 
-  /* Allocate array for waveform sample data. */
-  char* samples_data = (char*)malloc(info.remaining_samples *
-                                     info.destination_alignment_bytes);
+  /* Read the samples. `num_samples` is the number of samples actually read. */
+  size_t num_samples;
+  char* samples_data = (char*)ReadAllWavSamplesGeneric(&w, &info, &num_samples);
   if (samples_data == NULL) {
     return PyErr_NoMemory();
   }
-
-  /* Read the samples. `num_samples` is the number of samples actually read. */
-  const size_t num_samples = ReadWavSamplesGeneric(&w, &info, samples_data,
-                                                   info.remaining_samples);
   if (PyErr_Occurred()) { goto fail; }
 
   npy_intp samples_dims[2];

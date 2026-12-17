@@ -15,12 +15,14 @@
 
 #include "src/dsp/read_wav_file_generic.h"
 
-#include <math.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
 #include "src/dsp/logging.h"
+#include "src/dsp/read_wav_info.h"
+#include "src/dsp/serialize.h"
 
 /* A 48kHz mono WAV file with int16_t samples {7, -2, INT16_MAX, INT16_MIN}.
  * See read_wav_file_test for more details about how this was generated.  */
@@ -149,10 +151,88 @@ static void TestNonstandardWavFile(void) {
   fclose(f);
 }
 
+/* In both test WAV files, the first chunk after "fmt " has its size at byte 40.
+ * That is the "cust" chunk in kNonStandardWavFile and the "data" chunk in
+ * kTest16BitMonoWavFile. */
+#define kChunkAfterFmtSizeOffset 40
+
+/* A chunk size far beyond the size of the test files. */
+#define kHugeChunkSize UINT32_C(0xFFFFFFF0)
+
+static void TestCustomChunkSizeBeyondInput(void) {
+  puts("TestCustomChunkSizeBeyondInput");
+  uint8_t wav[sizeof(kNonStandardWavFile)];
+  const char* wav_file_name = NULL;
+  FILE* f;
+  ReadWavInfo info;
+
+  memcpy(wav, kNonStandardWavFile, sizeof(wav));
+  LittleEndianWriteU32(kHugeChunkSize, wav + kChunkAfterFmtSizeOffset);
+  wav_file_name = CHECK_NOTNULL(tmpnam(NULL));
+  WriteBytesAsFile(wav_file_name, wav, sizeof(wav));
+
+  f = CHECK_NOTNULL(fopen(wav_file_name, "rb"));
+  TestData data = MakeTestData(f);
+  WavReader reader = CustomChunkWavReader(&data);
+  /* Reading fails at the end of the file, before the custom chunk callback. */
+  CHECK(!ReadWavHeaderGeneric(&reader, &info));
+  CHECK(!data.found_custom_chunk);
+
+  fclose(f);
+  remove(wav_file_name);
+}
+
+/* Writes the `wav_size` bytes at `wav` to a file, reads it with
+ * ReadAllWavSamplesGeneric, and checks the samples are
+ * {7, -2, INT16_MAX, INT16_MIN}. */
+static void CheckReadAllWavSamples(const uint8_t* wav, size_t wav_size) {
+  const char* wav_file_name = NULL;
+  FILE* f;
+  ReadWavInfo info;
+  size_t num_samples = 0;
+  int16_t* samples;
+
+  wav_file_name = CHECK_NOTNULL(tmpnam(NULL));
+  WriteBytesAsFile(wav_file_name, wav, wav_size);
+
+  f = CHECK_NOTNULL(fopen(wav_file_name, "rb"));
+  TestData data = MakeTestData(f);
+  WavReader reader = CustomChunkWavReader(&data);
+  CHECK(ReadWavHeaderGeneric(&reader, &info));
+  samples = (int16_t*)CHECK_NOTNULL(
+      ReadAllWavSamplesGeneric(&reader, &info, &num_samples));
+  CHECK(num_samples == 4);
+  CHECK(samples[0] == 7);
+  CHECK(samples[1] == -2);
+  CHECK(samples[2] == INT16_MAX);
+  CHECK(samples[3] == INT16_MIN);
+
+  free(samples);
+  fclose(f);
+  remove(wav_file_name);
+}
+
+static void TestReadAllWavSamples(void) {
+  puts("TestReadAllWavSamples");
+  CheckReadAllWavSamples(kTest16BitMonoWavFile, sizeof(kTest16BitMonoWavFile));
+}
+
+static void TestReadAllWavSamplesDataChunkSizeBeyondInput(void) {
+  puts("TestReadAllWavSamplesDataChunkSizeBeyondInput");
+  uint8_t wav[sizeof(kTest16BitMonoWavFile)];
+  memcpy(wav, kTest16BitMonoWavFile, sizeof(wav));
+  LittleEndianWriteU32(kHugeChunkSize, wav + kChunkAfterFmtSizeOffset);
+  /* Only the 4 samples actually in the file are read. */
+  CheckReadAllWavSamples(wav, sizeof(wav));
+}
+
 int main(int argc, char** argv) {
   srand(0);
   TestReadMonoWav();
   TestNonstandardWavFile();
+  TestCustomChunkSizeBeyondInput();
+  TestReadAllWavSamples();
+  TestReadAllWavSamplesDataChunkSizeBeyondInput();
 
   puts("PASS");
   return EXIT_SUCCESS;
